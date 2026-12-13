@@ -153,6 +153,24 @@ async function testOpenAIMissingKey() {
   console.log('ok openai missing key');
 }
 
+async function testLocalOllama() {
+  currentSettings = Object.assign({}, MOCK_SETTINGS, {
+    engine: 'openai',
+    openaiApiKey: '',
+    openaiBaseUrl: 'http://localhost:11434/v1',
+    openaiModel: 'qwen2.5:7b'
+  });
+  calls.length = 0;
+  nextResponse = jsonResponse({ choices: [{ message: { content: ' Hello  ' } }] });
+
+  const res = await send({ type: 'translate', text: '你好', target: 'en' });
+  assert.strictEqual(res.ok, true);
+  assert.strictEqual(res.text, 'Hello');
+  assert.strictEqual(calls[0].url, 'http://localhost:11434/v1/chat/completions');
+  assert.ok(!('Authorization' in calls[0].init.headers), '本地模型不应发送 Authorization 头');
+  console.log('ok openai local ollama');
+}
+
 async function testDeepL() {
   currentSettings = Object.assign({}, MOCK_SETTINGS, {
     engine: 'deepl',
@@ -197,6 +215,7 @@ async function testNetworkError() {
   await testGoogleFailure();
   await testOpenAI();
   await testOpenAIMissingKey();
+  await testLocalOllama();
   await testDeepL();
   await testEmptyText();
   await testNetworkError();

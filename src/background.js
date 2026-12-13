@@ -94,11 +94,12 @@ async function translateGoogle(text, target) {
 
 async function translateOpenAI(text, target, settings) {
   const apiKey = String(settings.openaiApiKey || '').trim();
-  if (!apiKey) {
+  const base = String(settings.openaiBaseUrl || DEFAULTS.openaiBaseUrl).trim().replace(/\/+$/, '');
+  // 本地模型（Ollama / LM Studio 等）通常不需要 Key，地址是 localhost 时允许留空。
+  const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::|\/|$)/i.test(base);
+  if (!apiKey && !isLocal) {
     throw new TranslateError('还没有填写 OpenAI 兼容接口的 API Key，请点扩展图标 → 设置');
   }
-
-  const base = String(settings.openaiBaseUrl || DEFAULTS.openaiBaseUrl).trim().replace(/\/+$/, '');
   const url = base + '/chat/completions';
   const targetName =
     target === 'zh-TW' ? '繁體中文（台灣用語）' :
@@ -127,10 +128,10 @@ async function translateOpenAI(text, target, settings) {
     cache: 'no-store',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: 'Bearer ' + apiKey
+      ...(apiKey ? { Authorization: 'Bearer ' + apiKey } : {})
     },
     body: JSON.stringify(payload)
-  });
+  }, 60000); // 本地模型首次加载可能较慢，给足 60 秒
 
   if (!response.ok) {
     let detail = '';

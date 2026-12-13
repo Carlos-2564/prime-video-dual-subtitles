@@ -49,9 +49,13 @@
     "*://*.amazon.pl/*",
     "*://*.amazon.ae/*",
     "*://*.amazon.sg/*",
-    "*://*.amazon.com.tr/*"
-  ],
-  "content_scripts": [
+    "*://*.amazon.com.tr/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "https://localhost/*",
+    "https://127.0.0.1/*"
+    ],
+    "content_scripts": [
     {
       "matches": [
         "*://*.primevideo.com/*"

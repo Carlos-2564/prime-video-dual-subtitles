@@ -35,6 +35,35 @@
 
 > 提示：Key 保存在浏览器同步存储（`chrome.storage.sync`）里，以明文形式随你的 Google 账号同步，别在公用电脑上填 Key。
 
+### 用本地 Ollama 翻译（免费、字幕不出本机）
+
+适合不想把字幕发给云端、或没有 API Key 的情况。前提是本机内存至少 8GB（7B 模型建议 16GB）。
+
+1. **装 Ollama**：去 <https://ollama.com/download> 下载安装（Windows 装完会自动在后台运行，托盘有图标）。
+2. **拉一个翻译模型**（命令行）：
+   ```powershell
+   ollama pull qwen2.5:7b     # 中英质量好，约 4.7GB
+   ollama pull qwen3:4b       # 更快更省内存，约 2.6GB
+   ```
+3. **确认接口通了**：
+   ```powershell
+   curl http://localhost:11434/v1/models
+   ```
+   能返回 JSON（模型列表）就说明本地服务正常。
+4. **在扩展里填三项**（点扩展图标 → 翻译设置 → 引擎选「OpenAI 兼容」）：
+   - 接口地址（Base URL）：`http://localhost:11434/v1`
+   - API Key：留空即可（插件对 localhost 地址不要求 Key；填 `ollama` 也行）
+   - 模型：填 `ollama list` 里看到的名字，例如 `qwen2.5:7b`
+5. 点「测试翻译」，看到译文就成功了；回播放页按 `C` 打开字幕即可。
+
+常见问题：
+
+- **首次翻译慢**：模型第一次加载要 10–60 秒，之后 5 分钟内常驻内存，速度正常。插件对本地接口给了 60 秒超时。
+- **报 CORS / 403**：极少数 Ollama 版本会拦扩展来源，设置系统环境变量 `OLLAMA_ORIGINS=chrome-extension://*` 后重启 Ollama。
+- **报模型不存在**：模型名要和 `ollama list` 完全一致（带 `:7b` 这类 tag）。
+- **端口不是 11434**：用 `OLLAMA_HOST=127.0.0.1:11435 ollama serve` 时会换端口，Base URL 相应改成 `http://127.0.0.1:11435/v1`。
+- **内存不够/太慢**：换更小的 `qwen3:4b`、`llama3.2:3b`；效果要求高再回 DeepSeek/OpenAI 的官方接口。
+
 ## 工作原理
 
 - 内容脚本轮询 Prime Video 播放器里的字幕节点（`.atvwebplayersdk-captions-text`），读取当前这句原文；

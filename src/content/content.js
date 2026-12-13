@@ -293,7 +293,7 @@
         if (settled) return;
         settled = true;
         reject(new Error('翻译超时'));
-      }, 25000);
+      }, s.engine === 'openai' ? 65000 : 25000);
 
       try {
         chrome.runtime.sendMessage(payload, function (response) {

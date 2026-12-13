@@ -37,10 +37,10 @@
         <div class="field">
           <label for="openaiBaseUrl">接口地址（Base URL）</label>
           <input id="openaiBaseUrl" type="url" placeholder="https://api.openai.com/v1" spellcheck="false" />
-          <p class="help">填到 <code>/v1</code> 为止，插件会自动拼上 <code>/chat/completions</code>。DeepSeek 用 <code>https://api.deepseek.com/v1</code>。</p>
+          <p class="help">填到 <code>/v1</code> 为止，插件会自动拼上 <code>/chat/completions</code>。DeepSeek 用 <code>https://api.deepseek.com/v1</code>；本地 Ollama 用 <code>http://localhost:11434/v1</code>。</p>
         </div>
         <div class="field">
-          <label for="openaiApiKey">API Key</label>
+          <label for="openaiApiKey">API Key（本地模型可留空）</label>
           <div class="secret">
             <input id="openaiApiKey" type="password" placeholder="sk-..." spellcheck="false" autocomplete="off" />
             <button type="button" class="btn mini" data-toggle="openaiApiKey">显示</button>
@@ -49,7 +49,7 @@
         <div class="field">
           <label for="openaiModel">模型</label>
           <input id="openaiModel" type="text" placeholder="gpt-4o-mini" spellcheck="false" />
-          <p class="help">DeepSeek 可填 <code>deepseek-chat</code>；本地 Ollama 可填 <code>qwen2.5:7b</code> 之类。</p>
+          <p class="help">DeepSeek 可填 <code>deepseek-chat</code>；本地 Ollama 填 <code>ollama list</code> 里看到的名字，例如 <code>qwen2.5:7b</code>、<code>qwen3:4b</code>。</p>
         </div>
       </div>
 

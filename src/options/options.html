@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prime Video 中英双语字幕 · 设置</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <h1>Prime Video 中英双语字幕</h1>
+      <p class="lead">
+        无论视频里说的是英语、日语还是其它语言，都会自动把字幕翻成<strong>英文 + 中文</strong>两行同时显示。
+        这里可以选翻译引擎、调整默认显示样式。
+      </p>
+    </header>
+
+    <section class="card">
+      <h2>翻译引擎</h2>
+      <div class="engines" id="engines" role="radiogroup" aria-label="翻译引擎">
+        <button type="button" data-value="google" role="radio">
+          <strong>Google 翻译</strong>
+          <span>免费、免配置、开箱即用</span>
+        </button>
+        <button type="button" data-value="openai" role="radio">
+          <strong>OpenAI 兼容</strong>
+          <span>OpenAI / DeepSeek / 本地 Ollama</span>
+        </button>
+        <button type="button" data-value="deepl" role="radio">
+          <strong>DeepL</strong>
+          <span>质量好，需 API Key</span>
+        </button>
+      </div>
+
+      <div class="detail" id="openaiDetail" hidden>
+        <div class="field">
+          <label for="openaiBaseUrl">接口地址（Base URL）</label>
+          <input id="openaiBaseUrl" type="url" placeholder="https://api.openai.com/v1" spellcheck="false" />
+          <p class="help">填到 <code>/v1</code> 为止，插件会自动拼上 <code>/chat/completions</code>。DeepSeek 用 <code>https://api.deepseek.com/v1</code>。</p>
+        </div>
+        <div class="field">
+          <label for="openaiApiKey">API Key</label>
+          <div class="secret">
+            <input id="openaiApiKey" type="password" placeholder="sk-..." spellcheck="false" autocomplete="off" />
+            <button type="button" class="btn mini" data-toggle="openaiApiKey">显示</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="openaiModel">模型</label>
+          <input id="openaiModel" type="text" placeholder="gpt-4o-mini" spellcheck="false" />
+          <p class="help">DeepSeek 可填 <code>deepseek-chat</code>；本地 Ollama 可填 <code>qwen2.5:7b</code> 之类。</p>
+        </div>
+      </div>
+
+      <div class="detail" id="deeplDetail" hidden>
+        <div class="field">
+          <label for="deeplTier">套餐</label>
+          <select id="deeplTier">
+            <option value="free">免费版（api-free.deepl.com）</option>
+            <option value="pro">专业版（api.deepl.com）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="deeplApiKey">DeepL API Key</label>
+          <div class="secret">
+            <input id="deeplApiKey" type="password" placeholder="xxxxxxxx-xxxx-....:fx" spellcheck="false" autocomplete="off" />
+            <button type="button" class="btn mini" data-toggle="deeplApiKey">显示</button>
+          </div>
+          <p class="help">免费版 Key 以 <code>:fx</code> 结尾，需要配合上面的「免费版」使用。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>默认显示样式</h2>
+      <p class="section-note">播放页里的弹窗可以随时改；这里决定新设置的默认值。</p>
+
+      <div class="grid">
+        <div class="field">
+          <label for="mode">显示方式</label>
+          <select id="mode">
+            <option value="dual">中英双语对照</option>
+            <option value="zh">仅中文</option>
+            <option value="en">仅英文</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="order">上下顺序</label>
+          <select id="order">
+            <option value="en-top">英文在上 · 中文在下</option>
+            <option value="zh-top">中文在上 · 英文在下</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="zhVariant">中文地区</label>
+          <select id="zhVariant">
+            <option value="zh-CN">简体（中国大陆）</option>
+            <option value="zh-TW">繁體（台灣）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="fontSize">字号：<output id="fontSizeOut">26</output> px</label>
+          <input id="fontSize" type="range" min="14" max="48" step="1" />
+        </div>
+
+        <div class="field">
+          <label for="bottomOffset">距离底部：<output id="bottomOffsetOut">10</output>%</label>
+          <input id="bottomOffset" type="range" min="4" max="45" step="1" />
+        </div>
+
+        <div class="field center">
+          <label class="check">
+            <input id="background" type="checkbox" />
+            字幕加半透明底衬
+          </label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="check">
+          <input id="debug" type="checkbox" />
+          在控制台输出调试日志（排查问题时打开）
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>测试与维护</h2>
+      <div class="test-row">
+        <button type="button" class="btn primary" id="testBtn">测试翻译</button>
+        <button type="button" class="btn" id="clearCacheBtn">清空字幕缓存</button>
+        <button type="button" class="btn ghost" id="resetBtn">恢复默认设置</button>
+      </div>
+      <pre class="test-out" id="testOut" hidden></pre>
+      <p class="help">
+        测试会翻译一句示例台词，用来确认网络和 Key 是否可用。清空缓存后，之前看过的字幕会重新请求翻译。
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>怎么用</h2>
+      <ol class="steps">
+        <li>打开 Prime Video 视频播放页（网页版）。</li>
+        <li>按播放器里的 <kbd>C</kbd> 键，或点右下角字幕（CC）按钮，<strong>先让原生字幕出现</strong>（选哪种语言都行）。</li>
+        <li>插件读到原生字幕后会立刻翻译，并替换成英文 + 中文两行。</li>
+        <li>播放页按 <kbd>Alt</kbd> + <kbd>B</kbd> 可以随时开关插件。</li>
+      </ol>
+      <p class="help">
+        说明：Prime Video 网页版的字幕只在“字幕语言”里出现过的语言之间切换。如果视频里说的是日语、
+        你想显示日语原文而不是英文，可以在字幕语言里选好日语，再把这里的显示方式设为「仅中文」。
+      </p>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="../shared/config.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

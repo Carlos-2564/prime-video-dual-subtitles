@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>PVD mock player</title>
+  <style>
+    body { margin: 0; background: #000; font-family: sans-serif; }
+    #dv-web-player { position: relative; width: 1280px; height: 720px; margin: 0 auto; }
+    .atvwebplayersdk-player-container { position: relative; width: 100%; height: 100%; }
+    #mock-video { width: 100%; height: 100%; background: #111; display: block; }
+    .f35bt6a {
+      position: absolute; left: 0; right: 0; bottom: 12%; text-align: center;
+      pointer-events: none;
+    }
+    .atvwebplayersdk-captions-text {
+      display: inline-block; color: #fff; background: rgba(0,0,0,.4);
+      padding: 6px 14px; font-size: 30px; border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="dv-web-player">
+    <div class="atvwebplayersdk-player-container">
+      <video id="mock-video" muted playsinline></video>
+      <div class="f35bt6a">
+        <div class="atvwebplayersdk-captions-text" id="mock-caption"></div>
+      </div>
+    </div>
+  </div>
+
+  <pre id="pvd-test-output" style="display: none;"></pre>
+  <pre id="pvd-trace" style="display: none;"></pre>
+
+  <script>
+    /* ---- 最小化的 chrome.* 垫片，只覆盖内容脚本用到的接口 ---- */
+    (function () {
+      const settings = {
+        enabled: true, mode: 'dual', zhVariant: 'zh-CN', order: 'en-top',
+        fontSize: 26, bottomOffset: 10, background: true,
+        engine: 'google', openaiBaseUrl: 'https://api.openai.com/v1', openaiApiKey: '',
+        openaiModel: 'gpt-4o-mini', deeplApiKey: '', deeplTier: 'free', debug: false
+      };
+      const listeners = [];
+      const messages = [];
+
+      window.__PVD_TEST__ = { messages: messages, translations: [] };
+
+      window.chrome = {
+        runtime: {
+          id: 'mock-extension',
+          lastError: undefined,
+          onMessage: { addListener: function () {} },
+          sendMessage: function (payload, callback) {
+            messages.push(payload);
+            const text = String(payload.text || '');
+            const target = payload.target;
+            setTimeout(function () {
+              const translated = (target === 'en' ? 'EN:' : 'ZH:') + text;
+              window.__PVD_TEST__.translations.push({ text: text, target: target, translated: translated });
+              callback({ ok: true, text: translated, engine: 'google' });
+            }, 120);
+          }
+        },
+        storage: {
+          sync: {
+            get: function (key, callback) {
+              const out = {};
+              out[key] = settings;
+              setTimeout(function () { callback(out); }, 5);
+            },
+            set: function (value, callback) { if (callback) callback(); }
+          },
+          onChanged: {
+            addListener: function (fn) { listeners.push(fn); }
+          }
+        }
+      };
+    })();
+  </script>
+
+  <script src="../src/shared/config.js"></script>
+  <script src="../src/content/content.js"></script>
+
+  <script>
+    /* ---- 模拟播放器字幕轮播：英语 → 日语 → 中文 ---- */
+    (function () {
+      const caption = document.getElementById('mock-caption');
+      const video = document.getElementById('mock-video');
+      const lines = [
+        'Hello there, how are you today?',
+        '今夜は月がきれいですね。',
+        '这是一句中文字幕，用来测试双行显示。'
+      ];
+      let index = 0;
+
+      // 让 video 有可用的尺寸与播放状态（没有真实媒体也能测定位逻辑）
+      Object.defineProperty(video, 'paused', { get: function () { return false; } });
+      Object.defineProperty(video, 'currentTime', { get: function () { return 30; } });
+      video.play = function () { return Promise.resolve(); };
+
+      caption.textContent = lines[0];
+
+      setInterval(function () {
+        index = (index + 1) % lines.length;
+        caption.textContent = lines[index];
+      }, 1200);
+
+      // 记录覆盖层每次出现的“英文/中文”组合，便于 headless dump-dom 校验
+      const trace = [];
+      const seen = new Set();
+
+      function snapshot() {
+        const root = document.getElementById('pvd-root');
+        if (!root) return;
+        const enNode = root.querySelector('.pvd-en');
+        const zhNode = root.querySelector('.pvd-zh');
+        const en = enNode ? enNode.textContent : '';
+        const zh = zhNode ? zhNode.textContent : '';
+        if (!en && !zh) return;
+        const key = en + '\u0001' + zh;
+        if (seen.has(key)) return;
+        seen.add(key);
+        trace.push({ en: en, zh: zh });
+
+        const root2 = document.getElementById('pvd-test-output');
+        if (root2) {
+          root2.textContent = JSON.stringify({
+            nativeHidden: document.documentElement.classList.contains('pvd-hide-native'),
+            overlayExists: true,
+            en: en,
+            zh: zh,
+            messages: window.__PVD_TEST__.messages.length,
+            translations: window.__PVD_TEST__.translations.length
+          });
+        }
+
+        const traceNode = document.getElementById('pvd-trace');
+        if (traceNode) traceNode.textContent = JSON.stringify(trace);
+      }
+
+      new MutationObserver(snapshot).observe(document.documentElement, {
+        subtree: true,
+        childList: true,
+        characterData: true
+      });
+      setInterval(snapshot, 120);
+    })();
+  </script>
+</body>
+</html>

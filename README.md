@@ -1,0 +1,89 @@
+# Prime Video 中英双语字幕
+
+给 Prime Video 网页版加一层「英文 + 中文」双行字幕：不管视频里说的是英语、日语、韩语还是别的语言，插件都会读取 Prime Video 的原生字幕轨，实时翻译成英文和中文，叠在画面上同时显示。
+
+![弹窗](docs/popup.png)
+
+## 安装（Chrome / Edge）
+
+1. 下载并解压本目录（或直接使用源码目录）。
+2. 打开 `chrome://extensions`（Edge 是 `edge://extensions`），打开右上角「开发者模式」。
+3. 点「加载已解压的扩展程序」，选择 **`src` 文件夹**（`manifest.json` 在 `src` 里）。
+4. 打开任意 Prime Video 视频页，装好即可用。
+
+## 使用
+
+1. 打开视频，先让 Prime Video 的原生字幕出现：按播放器里的 `C` 键，或点右下角字幕（CC）按钮，任选一种字幕语言。
+2. 插件检测到字幕后会立刻开始翻译，并把原生字幕替换成两行：
+   - 第一行（默认在上）：英文
+   - 第二行：中文
+3. 按 `Alt + B` 随时开关插件；点工具栏图标可改显示方式、上下顺序、字号、位置、翻译引擎，并查看当前状态。
+
+> 原文就是英语时，英文行就是原文；原文是中文时，中文行就是原文。这两种情况只翻译另一行，不会把原文再翻一遍。
+
+## 翻译引擎
+
+设置页（或弹窗里的「翻译设置」）可以选三种引擎：
+
+| 引擎 | 说明 |
+| --- | --- |
+| **Google 翻译**（默认） | 免费、无需配置，走 Google 网页翻译的免费端点，有网即用。适合先体验；长视频或要求稳定时建议换 API。 |
+| **OpenAI 兼容** | 填 Base URL、Key、模型即可，支持 OpenAI / DeepSeek / 本地 Ollama 等兼容接口。质量最好。 |
+| **DeepL** | 官方 API，质量好，需要 Key；免费版 Key 用 `api-free.deepl.com`，专业版用 `api.deepl.com`。 |
+
+中文地区可选「简体（中国大陆）」「繁体（台湾）」「繁体（香港）」，英文行默认固定为英文。
+
+> 提示：Key 保存在浏览器同步存储（`chrome.storage.sync`）里，以明文形式随你的 Google 账号同步，别在公用电脑上填 Key。
+
+## 工作原理
+
+- 内容脚本轮询 Prime Video 播放器里的字幕节点（`.atvwebplayersdk-captions-text`），读取当前这句原文；
+- 把原文发给后台 service worker，由它调用所选的翻译服务；
+- 翻译结果按「原文 + 引擎 + 中文地区」缓存（最多 1500 条），重复出现的台词不重复请求；
+- 插件把两行文字画在自己的覆盖层里，并在覆盖层有内容时隐藏原生字幕，避免字幕重叠；
+- 新一句到达但译文还没回来时，先显示原文占位，译文到达后再替换成双行——不会出现整句空白或残留上一句。
+
+## 已知限制
+
+- **必须先有原生字幕轨**：Prime Video 上有些片源没有字幕轨道，或字幕尚未加载，插件无法凭空识别语音。请先按 `C` / CC 打开任意字幕语言。
+- 只对 Prime Video 网页播放器生效（含嵌入 iframe 的播放器）；手机 App、电视端不适用。
+- 硬编码在画面里的字幕（烧录字幕）无法处理。
+- 字幕是**整句机器翻译**，口语、专有名词、歌词的准确度取决于引擎。
+- Google 免费端点非官方接口，Google 调整后可能失效，此时切到 API 引擎即可。
+- 叠层按「距离底部 %」定位，遇到 Prime 特殊播放器布局时可用设置里的位置滑块微调。
+
+## 设置截图
+
+![设置页](docs/options.png)
+
+## 开发与测试
+
+```powershell
+# 单元 + 集成测试（需要本机安装 Chrome；无 Chrome 时自动跳过 UI 测试）
+node tools\verify.mjs
+node test\background.test.js
+node test\dom.test.js
+node test\ui.test.js
+
+# 打包 zip 到 dist\
+powershell -ExecutionPolicy Bypass -File tools\build.ps1
+```
+
+目录结构：
+
+```
+src/                 # 扩展本体（加载这个目录）
+  manifest.json
+  background.js      # 翻译请求、缓存
+  shared/config.js   # 默认设置、缓存工具
+  content/           # 字幕读取 + 覆盖层
+  popup/             # 工具栏弹窗
+  options/           # 设置页
+test/                # 无浏览器依赖的 mock 测试
+tools/               # 图标生成、打包
+docs/                # 截图
+```
+
+## 隐私
+
+字幕文本会发送给你选择的翻译服务（Google / OpenAI 兼容接口 / DeepL）用于翻译；插件不收集其他数据，也不把字幕上传到别处。

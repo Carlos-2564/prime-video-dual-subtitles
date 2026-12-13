@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prime Video 中英双语字幕</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="head">
+    <div class="brand">
+      <span class="dot" aria-hidden="true"></span>
+      <div>
+        <h1>中英双语字幕</h1>
+        <p class="sub">Prime Video · 任意语音自动中英对照</p>
+      </div>
+    </div>
+    <label class="switch" title="总开关（也可在播放页按 Alt+B）">
+      <input type="checkbox" id="enabled" />
+      <span class="slider" aria-hidden="true"></span>
+    </label>
+  </header>
+
+  <section class="status" id="status">
+    <span class="badge" id="statusBadge">检查中…</span>
+    <span class="status-text" id="statusText">正在读取页面状态</span>
+  </section>
+
+  <section class="card">
+    <h2>显示方式</h2>
+    <div class="segmented" id="mode" role="radiogroup" aria-label="显示方式">
+      <button type="button" data-value="dual" role="radio">中英双语</button>
+      <button type="button" data-value="zh" role="radio">仅中文</button>
+      <button type="button" data-value="en" role="radio">仅英文</button>
+    </div>
+
+    <div class="row">
+      <label for="order">上下顺序</label>
+      <select id="order">
+        <option value="en-top">英文在上 · 中文在下</option>
+        <option value="zh-top">中文在上 · 英文在下</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label for="fontSize">字号 <output id="fontSizeOut">26</output></label>
+      <input type="range" id="fontSize" min="14" max="48" step="1" />
+    </div>
+
+    <div class="row">
+      <label for="bottomOffset">距离底部 <output id="bottomOffsetOut">10</output>%</label>
+      <input type="range" id="bottomOffset" min="4" max="45" step="1" />
+    </div>
+
+    <div class="row checkbox">
+      <label for="background" class="inline">
+        <input type="checkbox" id="background" />
+        字幕加半透明底衬
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>翻译</h2>
+    <div class="row">
+      <label for="engine">引擎</label>
+      <select id="engine">
+        <option value="google">Google 翻译（免配置）</option>
+        <option value="openai">OpenAI 兼容接口</option>
+        <option value="deepl">DeepL API</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="zhVariant">中文</label>
+      <select id="zhVariant">
+        <option value="zh-CN">简体中文</option>
+        <option value="zh-TW">繁體中文（台灣）</option>
+      </select>
+    </div>
+    <p class="hint" id="engineHint"></p>
+  </section>
+
+  <section class="actions main-actions">
+    <button type="button" class="btn primary" id="enableCaptions" title="模拟播放器的 C 快捷键">帮我开启字幕</button>
+    <button type="button" class="btn ghost" id="openOptions">翻译设置…</button>
+  </section>
+
+  <footer class="foot">
+    <span>提示：播放页按 <kbd>C</kbd> 开关字幕，按 <kbd>Alt</kbd>+<kbd>B</kbd> 切换本插件。</span>
+  </footer>
+
+  <script src="../shared/config.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

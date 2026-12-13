@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" class="pvd-hide-native"><head>
+  <meta charset="utf-8">
+  <title>PVD mock player</title>
+  <style>
+    body { margin: 0; background: #000; font-family: sans-serif; }
+    #dv-web-player { position: relative; width: 1280px; height: 720px; margin: 0 auto; }
+    .atvwebplayersdk-player-container { position: relative; width: 100%; height: 100%; }
+    #mock-video { width: 100%; height: 100%; background: #111; display: block; }
+    .f35bt6a {
+      position: absolute; left: 0; right: 0; bottom: 12%; text-align: center;
+      pointer-events: none;
+    }
+    .atvwebplayersdk-captions-text {
+      display: inline-block; color: #fff; background: rgba(0,0,0,.4);
+      padding: 6px 14px; font-size: 30px; border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="dv-web-player">
+    <div class="atvwebplayersdk-player-container">
+      <video id="mock-video" muted="" playsinline=""></video>
+      <div class="f35bt6a">
+        <div class="atvwebplayersdk-captions-text" id="mock-caption">今夜は月がきれいですね。</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ---- 最小化的 chrome.* 垫片，只覆盖内容脚本用到的接口 ---- */
+    (function () {
+      const settings = {
+        enabled: true, mode: 'dual', zhVariant: 'zh-CN', order: 'en-top',
+        fontSize: 26, bottomOffset: 10, background: true,
+        engine: 'google', openaiBaseUrl: 'https://api.openai.com/v1', openaiApiKey: '',
+        openaiModel: 'gpt-4o-mini', deeplApiKey: '', deeplTier: 'free', debug: false
+      };
+      const listeners = [];
+      const messages = [];
+
+      window.__PVD_TEST__ = { messages: messages, translations: [] };
+
+      window.chrome = {
+        runtime: {
+          id: 'mock-extension',
+          lastError: undefined,
+          onMessage: { addListener: function () {} },
+          sendMessage: function (payload, callback) {
+            messages.push(payload);
+            const text = String(payload.text || '');
+            const target = payload.target;
+            setTimeout(function () {
+              const translated = (target === 'en' ? 'EN:' : 'ZH:') + text;
+              window.__PVD_TEST__.translations.push({ text: text, target: target, translated: translated });
+              callback({ ok: true, text: translated, engine: 'google' });
+            }, 120);
+          }
+        },
+        storage: {
+          sync: {
+            get: function (key, callback) {
+              const out = {};
+              out[key] = settings;
+              setTimeout(function () { callback(out); }, 5);
+            },
+            set: function (value, callback) { if (callback) callback(); }
+          },
+          onChanged: {
+            addListener: function (fn) { listeners.push(fn); }
+          }
+        }
+      };
+    })();
+  </script>
+
+  <script src="../src/shared/config.js"></script>
+  <script src="../src/content/content.js"></script>
+
+  <script>
+    /* ---- 模拟播放器字幕轮播：英语 → 日语 → 中文 ---- */
+    (function () {
+      const caption = document.getElementById('mock-caption');
+      const video = document.getElementById('mock-video');
+      const lines = [
+        'Hello there, how are you today?',
+        '今夜は月がきれいですね。',
+        '这是一句中文字幕，用来测试双行显示。'
+      ];
+      let index = 0;
+
+      // 让 video 有可用的尺寸与播放状态（没有真实媒体也能测定位逻辑）
+      Object.defineProperty(video, 'paused', { get: function () { return false; } });
+      Object.defineProperty(video, 'currentTime', { get: function () { return 30; } });
+      video.play = function () { return Promise.resolve(); };
+
+      caption.textContent = lines[0];
+
+      setInterval(function () {
+        index = (index + 1) % lines.length;
+        caption.textContent = lines[index];
+      }, 1200);
+
+      // 测试结果汇总到 #pvd-test-output，便于 headless dump-dom 校验
+      setInterval(function () {
+        const root = document.getElementById('pvd-root');
+        const en = root && root.querySelector('.pvd-en');
+        const zh = root && root.querySelector('.pvd-zh');
+        let out = document.getElementById('pvd-test-output');
+        if (!out) {
+          out = document.createElement('pre');
+          out.id = 'pvd-test-output';
+          out.style.display = 'none';
+          document.body.appendChild(out);
+        }
+        out.textContent = JSON.stringify({
+          nativeHidden: document.documentElement.classList.contains('pvd-hide-native'),
+          overlayExists: !!root,
+          en: en ? en.textContent : null,
+          zh: zh ? zh.textContent : null,
+          messages: window.__PVD_TEST__.messages.length,
+          translations: window.__PVD_TEST__.translations.length
+        });
+      }, 400);
+    })();
+  </script>
+
+
+<pre id="pvd-test-output" style="display: none;">{"nativeHidden":true,"overlayExists":true,"en":"EN:今夜は月がきれいですね。","zh":"ZH:今夜は月がきれいですね。","messages":4,"translations":4}</pre></body><div id="pvd-root" class="pvd-root pvd-bg" aria-hidden="true"><div class="pvd-box" style="left: 640px; top: 648px; width: 1178px; row-gap: 4px;"><div class="pvd-line pvd-en" style="font-size: 26px;">EN:今夜は月がきれいですね。</div><div class="pvd-line pvd-zh" style="font-size: 26px;">ZH:今夜は月がきれいですね。</div></div><div class="pvd-toast" role="status" style="top: 50px; max-width: 760px;"></div></div></html>

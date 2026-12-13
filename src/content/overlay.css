@@ -1,0 +1,106 @@
+/* Prime Video 中英双语字幕 — 覆盖层样式
+ *
+ * 由 content.js 注入的 #pvd-root 单独承载字幕，不修改 Prime Video
+ * 自身的 DOM 结构和样式。
+ */
+
+#pvd-root.pvd-root {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  pointer-events: none;
+  background: transparent;
+}
+
+#pvd-root .pvd-box {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  text-align: center;
+  pointer-events: none;
+  box-sizing: border-box;
+  padding: 0 6px;
+  transition: opacity 0.12s linear;
+}
+
+#pvd-root .pvd-line {
+  max-width: 100%;
+  margin: 0;
+  padding: 1px 10px;
+  border-radius: 6px;
+  line-height: 1.28;
+  font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB",
+    "Noto Sans CJK SC", system-ui, sans-serif;
+  font-weight: 600;
+  color: #ffffff;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.95), 0 1px 2px rgba(0, 0, 0, 0.95),
+    0 0 10px rgba(0, 0, 0, 0.75);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+#pvd-root .pvd-line:empty {
+  display: none;
+}
+
+#pvd-root.pvd-zh-top .pvd-box {
+  flex-direction: column-reverse;
+}
+
+/* 半透明底衬（可在设置中关闭） */
+#pvd-root.pvd-bg .pvd-line {
+  background: rgba(0, 0, 0, 0.55);
+  text-shadow: none;
+}
+
+/* 正在翻译时的一点提示，避免用户以为卡住 */
+#pvd-root .pvd-line.pvd-pending {
+  opacity: 0.72;
+}
+
+/* 顶部提示条 */
+#pvd-root .pvd-toast {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, 0);
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: rgba(16, 18, 24, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f4f6fb;
+  font: 500 14px/1.45 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.18s ease, visibility 0.18s ease;
+  pointer-events: none;
+  box-sizing: border-box;
+  white-space: normal;
+}
+
+#pvd-root .pvd-toast.pvd-toast-show {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ------------------------------------------------------------------ *
+ * 隐藏 Prime Video 原生字幕
+ *
+ * 只隐藏字幕文本本身，不动演员表 / X-Ray 等其他浮层。
+ * 覆盖层有内容后才加这个 class，因此译文还没准备好时原生字幕仍然可见。
+ * ------------------------------------------------------------------ */
+
+html.pvd-hide-native #dv-web-player .atvwebplayersdk-captions-text,
+html.pvd-hide-native .atvwebplayersdk-captions-text {
+  visibility: hidden !important;
+}
+
+/* 关闭插件时，隐藏覆盖层本体 */
+html.pvd-disabled #pvd-root {
+  display: none !important;
+}

@@ -1,0 +1,14 @@
+{
+  "name": "prime-video-dual-subtitles",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Prime Video 网页版中英双语字幕扩展",
+  "scripts": {
+    "test": "node tools/verify.mjs && node test/background.test.js && node test/dom.test.js && node test/ui.test.js",
+    "verify": "node tools/verify.mjs",
+    "test:bg": "node test/background.test.js",
+    "test:dom": "node test/dom.test.js",
+    "test:ui": "node test/ui.test.js",
+    "build": "powershell -ExecutionPolicy Bypass -File tools/build.ps1"
+  }
+}

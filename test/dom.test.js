@@ -5,9 +5,10 @@
  *
  * 用 headless Chrome 打开 test/mock.html（模拟 Prime Video 播放器 DOM +
  * chrome.* 垫片），等虚拟时间推进后把 DOM 打出来，检查：
- *   1. 英文 / 日文 / 中文 三种原文字幕都产出“英文 + 中文”两行；
+ *   1. 英文 / 德文 / 日文 / 中文 四种原文字幕都产出“英文 + 中文”两行；
  *   2. 原文已经是中文时不会把中文再翻一遍（中文行就是原文）；
- *   3. 覆盖层出现后原生字幕节点被隐藏。
+ *   3. 德文等拉丁字母语言不能被当成英文，英文行必须是翻译结果；
+ *   4. 覆盖层出现后原生字幕节点被隐藏。
  */
 'use strict';
 
@@ -98,7 +99,7 @@ function run() {
   const traceRaw = readPre(html, 'pvd-trace');
   assert.ok(traceRaw, '应该记录到覆盖层渲染轨迹');
   const trace = JSON.parse(traceRaw);
-  assert.ok(trace.length >= 3, '至少应出现三种字幕的渲染结果，实际：' + trace.length);
+  assert.ok(trace.length >= 4, '至少应出现四种字幕的渲染结果，实际：' + trace.length);
 
   const normalize = function (value) {
     return String(value || '').replace(/\s+/g, ' ').trim();
@@ -113,6 +114,13 @@ function run() {
   });
   assert.ok(english, '英文原文字幕：英文行应为原文、中文行应为翻译；实际：' + JSON.stringify(entries));
   assert.ok(/^ZH:Hello there/.test(english.zh), '英文原文的中文行应是翻译结果');
+
+  const german = entries.find(function (item) {
+    return /Guten Abend/.test(item.en) && /Guten Abend/.test(item.zh);
+  });
+  assert.ok(german, '德文原文字幕：英文和中文都应来自翻译；实际：' + JSON.stringify(entries));
+  assert.ok(/^EN:Guten Abend/.test(german.en), '德文原文的英文行必须是翻译结果，不能是德文原文；实际：' + german.en);
+  assert.ok(/^ZH:Guten Abend/.test(german.zh), '德文原文的中文行应是翻译结果；实际：' + german.zh);
 
   const japanese = entries.find(function (item) {
     return /月がきれい/.test(item.en) && /月がきれい/.test(item.zh);

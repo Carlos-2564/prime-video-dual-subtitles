@@ -184,6 +184,8 @@
   const RE_HANGUL = /[\uac00-\ud7af]/;
   const RE_LETTER = /\p{L}/u;
   const RE_LATIN = /[A-Za-z]/;
+  // 英语里不会出现的拉丁字母（ä ö ü ß é ñ …），用来兜住「德语却被当成英语」的误判。
+  const RE_NONASCII_LATIN = /[\u00c0-\u024f\u1e00-\u1eff]/;
 
   function classify(text) {
     if (!RE_LETTER.test(text)) return 'none';
@@ -194,6 +196,62 @@
     if (hasCjk) return 'zh';
     if (RE_LATIN.test(text)) return 'en';
     return 'other';
+  }
+
+  /**
+   * 判断这句字幕原本是什么语言。优先用 Chrome 自带的本地语言检测（CLD），
+   * 只有它是英文/中文时才复用原文；德文、法文等拉丁字母语言必须走翻译，
+   * 不能再按「含拉丁字母 = 英文」处理。返回 'en' | 'zh' | 'other' | 'none'。
+   */
+  function detectSourceLang(text) {
+    return new Promise(function (resolve) {
+      const rough = classify(text);
+      if (rough === 'none') {
+        resolve('none');
+        return;
+      }
+      let detector = null;
+      try {
+        detector = hasChrome && chrome.i18n && chrome.i18n.detectLanguage;
+      } catch (e) {
+        detector = null;
+      }
+      if (typeof detector !== 'function') {
+        // 没有检测能力时宁可多翻一次，也不要拿原文冒充英文。
+        resolve(rough === 'zh' ? 'zh' : 'other');
+        return;
+      }
+      try {
+        detector(text, function (result) {
+          void chrome.runtime.lastError;
+          const list = (result && result.languages) || [];
+          let top = null;
+          for (const item of list) {
+            if (item && item.language && item.language !== 'und' && item.percentage >= 35) {
+              top = item;
+              break;
+            }
+          }
+          if (!top) {
+            resolve('other');
+            return;
+          }
+          const code = String(top.language).toLowerCase();
+          if (code.indexOf('zh') === 0) {
+            resolve(RE_KANA.test(text) || RE_HANGUL.test(text) ? 'other' : 'zh');
+            return;
+          }
+          if (code === 'en') {
+            // CLD 偶尔把 "Guten Abend" 这类短句判成英语，带变音符号时不信它。
+            resolve(RE_NONASCII_LATIN.test(text) ? 'other' : 'en');
+            return;
+          }
+          resolve('other');
+        });
+      } catch (e) {
+        resolve('other');
+      }
+    });
   }
 
   function cleanText(value) {
@@ -287,9 +345,9 @@
    * 根据当前显示模式，把一句原文字幕变成 {en, zh}。
    * 原文已经是中文/英文时，对应的一行直接复用原文，只请求另一种语言。
    */
-  function buildPair(text) {
+  async function buildPair(text) {
     const mode = state.settings.mode;
-    const lang = classify(text);
+    const lang = await detectSourceLang(text);
     const pair = { source: text, lang: lang, en: '', zh: '' };
     const jobs = [];
     const errors = [];

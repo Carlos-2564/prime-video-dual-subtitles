@@ -46,6 +46,24 @@
       window.__PVD_TEST__ = { messages: messages, translations: [] };
 
       window.chrome = {
+        i18n: {
+          // 模拟 Chrome 的本地语言检测：足够区分测试里的英/德/日/中四种字幕。
+          detectLanguage: function (text, callback) {
+            const t = String(text || '');
+            let language = 'en';
+            if (/[\u3040-\u30ff]/.test(t)) language = 'ja';
+            else if (/[\uac00-\ud7af]/.test(t)) language = 'ko';
+            else if (/[\u3400-\u9fff]/.test(t)) language = 'zh';
+            else if (/[äöüßÄÖÜ]|(der|die|das|und|ist|nicht|ich|du|sie|wie|geht|ihnen|guten|abend|bitte|danke)\b/i.test(t)) {
+              language = 'de';
+            } else if (/[àâçéèêëîïôûùÿœ]|(bonjour|merci|vous|nous|très)\b/i.test(t)) {
+              language = 'fr';
+            }
+            setTimeout(function () {
+              callback({ isReliable: true, languages: [{ language: language, percentage: 95 }] });
+            }, 1);
+          }
+        },
         runtime: {
           id: 'mock-extension',
           lastError: undefined,
@@ -88,6 +106,7 @@
       const video = document.getElementById('mock-video');
       const lines = [
         'Hello there, how are you today?',
+        'Guten Abend, wie geht es Ihnen?',
         '今夜は月がきれいですね。',
         '这是一句中文字幕，用来测试双行显示。'
       ];

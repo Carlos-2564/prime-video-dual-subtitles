@@ -204,7 +204,17 @@
     el.testOut.classList.toggle('bad', kind === 'bad');
   }
 
-  function sendMessage(message) {
+  function connectionErrorMessage(message) {
+    if (/Extension context invalidated/i.test(message)) {
+      return '这个设置页是在插件更新前打开的，请关闭并重新打开设置页后再试';
+    }
+    if (/Could not establish connection|Receiving end does not exist/i.test(message)) {
+      return '插件后台还没就绪；若一直失败，请到 chrome://extensions 点刷新后重新打开设置页';
+    }
+    return message;
+  }
+
+  function sendMessageOnce(message) {
     return new Promise(function (resolve) {
       try {
         chrome.runtime.sendMessage(message, function (response) {
@@ -215,6 +225,23 @@
         resolve({ ok: false, error: String((e && e.message) || e) });
       }
     });
+  }
+
+  async function sendMessage(message) {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const response = await sendMessageOnce(message);
+      if (response && response.ok) return response;
+      const error = String((response && response.error) || '');
+      const transient = /Could not establish connection|Receiving end does not exist/i.test(error);
+      if (transient && attempt < 2) {
+        await new Promise(function (resolve) {
+          setTimeout(resolve, attempt === 0 ? 300 : 700);
+        });
+        continue;
+      }
+      return { ok: false, error: connectionErrorMessage(error || '未知错误') };
+    }
+    return { ok: false, error: '插件后台暂时没有响应，请稍后重试' };
   }
 
   async function runTest() {

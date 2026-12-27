@@ -270,30 +270,17 @@
    * 与后台 service worker 通讯
    * ------------------------------------------------------------------ */
 
-  function translateRemote(text, target) {
+  const CONNECTION_ERROR_RE = /Could not establish connection|Receiving end does not exist/i;
+  const CONTEXT_INVALIDATED_RE = /Extension context invalidated/i;
+
+  function sendTranslateMessage(payload, timeoutMs) {
     return new Promise(function (resolve, reject) {
-      if (!hasChrome) {
-        reject(new Error('扩展环境不可用'));
-        return;
-      }
-      const s = state.settings;
-      const payload = {
-        type: 'translate',
-        text: text,
-        target: target,
-        engine: s.engine,
-        openaiBaseUrl: s.openaiBaseUrl,
-        openaiApiKey: s.openaiApiKey,
-        openaiModel: s.openaiModel,
-        deeplApiKey: s.deeplApiKey,
-        deeplTier: s.deeplTier
-      };
       let settled = false;
       const timer = setTimeout(function () {
         if (settled) return;
         settled = true;
         reject(new Error('翻译超时'));
-      }, s.engine === 'openai' ? 65000 : 25000);
+      }, timeoutMs);
 
       try {
         chrome.runtime.sendMessage(payload, function (response) {
@@ -317,6 +304,49 @@
         reject(e);
       }
     });
+  }
+
+  function waitMs(ms) {
+    return new Promise(function (resolve) {
+      setTimeout(resolve, ms);
+    });
+  }
+
+  async function translateRemote(text, target) {
+    if (!hasChrome) throw new Error('扩展环境不可用');
+    const s = state.settings;
+    const payload = {
+      type: 'translate',
+      text: text,
+      target: target,
+      engine: s.engine,
+      openaiBaseUrl: s.openaiBaseUrl,
+      openaiApiKey: s.openaiApiKey,
+      openaiModel: s.openaiModel,
+      deeplApiKey: s.deeplApiKey,
+      deeplTier: s.deeplTier
+    };
+    const deadline = Date.now() + (s.engine === 'openai' ? 65000 : 25000);
+
+    // 后台 service worker 休眠或刚被唤醒时，第一次 sendMessage 偶尔会报
+    // “Could not establish connection. Receiving end does not exist.”，
+    // 稍等重发通常就好；扩展被重载后旧页面则只能刷新才能恢复。
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        return await sendTranslateMessage(payload, Math.max(1500, deadline - Date.now()));
+      } catch (error) {
+        const message = String((error && error.message) || error || '');
+        if (CONTEXT_INVALIDATED_RE.test(message)) {
+          throw new Error('插件刚刚更新或重载过，请按 F5 刷新本页后再试');
+        }
+        if (!CONNECTION_ERROR_RE.test(message)) throw error;
+        if (attempt === 2 || Date.now() >= deadline - 500) {
+          throw new Error('翻译后台暂时没有响应，请按 F5 刷新本页后再试');
+        }
+        await waitMs(attempt === 0 ? 350 : 900);
+      }
+    }
+    throw new Error('翻译后台暂时没有响应，请按 F5 刷新本页后再试');
   }
 
   function translateCached(text, target) {
@@ -602,7 +632,14 @@
   }
 
   function reportError(err) {
-    const message = (err && err.message) || '翻译失败';
+    let message = (err && err.message) || '翻译失败';
+    if (/The message port closed before a response was received/i.test(message)) {
+      message = '翻译后台被浏览器回收了，请稍后重试或按 F5 刷新本页';
+    } else if (CONNECTION_ERROR_RE.test(message)) {
+      message = '翻译后台暂时没有响应，请按 F5 刷新本页后再试';
+    } else if (CONTEXT_INVALIDATED_RE.test(message)) {
+      message = '插件刚刚更新或重载过，请按 F5 刷新本页后再试';
+    }
     state.lastError = message;
     const now = Date.now();
     if (now - state.lastErrorToastAt > 15000) {

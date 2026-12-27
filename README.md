@@ -82,6 +82,15 @@
 - Google 免费端点非官方接口，Google 调整后可能失效，此时切到 API 引擎即可。
 - 叠层按「距离底部 %」定位，遇到 Prime 特殊播放器布局时可用设置里的位置滑块微调。
 
+## 报错 “Could not establish connection. Receiving end does not exist.”
+
+这是 Chrome 的扩展通讯错误，意思是页面里的内容脚本没找到后台 service worker。常见原因：
+
+- **刚更新/重载过插件**，但正在播放的 Prime Video 页面没有刷新——旧页面里跑的还是旧版内容脚本；
+- Chrome 回收了后台 service worker，在它被唤醒的瞬间连接失败（偶发）。
+
+插件现在会在后台未就绪时自动重试两次；如果仍然失败，字幕上方会提示，按 `F5` 刷新 Prime Video 页面即可恢复。每次在 `chrome://extensions` 重载插件后，也建议顺手刷新一次视频页。
+
 ## 设置截图
 
 ![设置页](docs/options.png)

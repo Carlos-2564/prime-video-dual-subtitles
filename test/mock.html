@@ -42,6 +42,8 @@
       };
       const listeners = [];
       const messages = [];
+      // 模拟后台 service worker 刚唤醒时第一次连接失败，内容脚本应自动重试成功。
+      let connectionFailuresLeft = 1;
 
       window.__PVD_TEST__ = { messages: messages, translations: [] };
 
@@ -70,6 +72,20 @@
           onMessage: { addListener: function () {} },
           sendMessage: function (payload, callback) {
             messages.push(payload);
+            if (connectionFailuresLeft > 0) {
+              connectionFailuresLeft -= 1;
+              setTimeout(function () {
+                window.chrome.runtime.lastError = {
+                  message: 'Could not establish connection. Receiving end does not exist.'
+                };
+                try {
+                  callback(undefined);
+                } finally {
+                  window.chrome.runtime.lastError = undefined;
+                }
+              }, 30);
+              return;
+            }
             const text = String(payload.text || '');
             const target = payload.target;
             setTimeout(function () {

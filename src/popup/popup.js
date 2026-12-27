@@ -145,7 +145,7 @@
 
     const status = tab && tab.id ? await sendToTab(tab.id, { type: 'getStatus' }) : null;
     if (!status) {
-      setBadge('warn', '等待加载', '页面还没加载完，稍等或刷新一下');
+      setBadge('warn', '等待加载', '页面还没加载完，或插件刚更新过；请按 F5 刷新视频页');
       el.enableCaptions.disabled = false;
       return;
     }
@@ -235,7 +235,7 @@
       if (!tab || !tab.id) return;
       const res = await sendToTab(tab.id, { type: 'enableCaptions' });
       if (!res) {
-        setBadge('warn', '无法操作', '请先刷新 Prime Video 页面，让插件注入');
+        setBadge('warn', '无法操作', '请先按 F5 刷新 Prime Video 页面，让插件注入');
         return;
       }
       setBadge('warn', '已发送', '如果字幕还没出来，请手动按 C 键');

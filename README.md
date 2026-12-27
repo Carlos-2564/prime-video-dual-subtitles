@@ -4,12 +4,22 @@
 
 ![弹窗](docs/popup.png)
 
+## 下载
+
+当前版本：**v1.0.0**
+
+- 最新版发布页：[GitHub Releases](https://github.com/Carlos-2564/prime-video-dual-subtitles/releases/latest)
+- 直接下载安装包：[prime-video-dual-subtitles-v1.0.0.zip](https://github.com/Carlos-2564/prime-video-dual-subtitles/releases/download/v1.0.0/prime-video-dual-subtitles-v1.0.0.zip)
+- 全部历史版本：[Releases 列表](https://github.com/Carlos-2564/prime-video-dual-subtitles/releases)
+
 ## 安装（Chrome / Edge）
 
-1. 下载并解压本目录（或直接使用源码目录）。
+1. 从上方链接下载 zip，解压到本地文件夹。
 2. 打开 `chrome://extensions`（Edge 是 `edge://extensions`），打开右上角「开发者模式」。
-3. 点「加载已解压的扩展程序」，选择 **`src` 文件夹**（`manifest.json` 在 `src` 里）。
+3. 点「加载已解压的扩展程序」，选择解压后的文件夹（里面应能直接看到 `manifest.json`）。
 4. 打开任意 Prime Video 视频页，装好即可用。
+
+如果用的是本仓库源码而不是发布包，第 3 步请选择 **`src` 文件夹**（`manifest.json` 在 `src` 里）。
 
 ## 使用
 
